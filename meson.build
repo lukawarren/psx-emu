@@ -63,10 +63,36 @@ endif
 # Dependencies
 sdl3_dep = dependency('sdl3', required: true)
 libcue_dep = dependency('libcue', required: true)
+fmt_dep = dependency('fmt', required: true)
 
 # Headers
-inc = include_directories('include', 'external/dbg-macro')
+avocado_cdrom_inc = include_directories(
+  'external/avocado_cdrom/include',
+  'external/avocado_cdrom/include/disc',
+  'external/avocado_cdrom/include/sound',
+  'external/avocado_cdrom/include/utils'
+)
+inc = include_directories('include', 'external/dbg-macro', 'external/avocado_cdrom/include')
 pch = 'include/common.h'
+
+# Temporary Avocado CD-ROM implementation (warnings disabled)
+avocado_cdrom_lib = static_library(
+  'avocado_cdrom',
+  files(
+    'external/avocado_cdrom/src/cdrom.cpp',
+    'external/avocado_cdrom/src/commands.cpp',
+    'external/avocado_cdrom/src/position.cpp',
+    'external/avocado_cdrom/src/subchannel_q.cpp',
+    'external/avocado_cdrom/src/disc.cpp',
+    'external/avocado_cdrom/src/bcd.cpp',
+    'external/avocado_cdrom/src/adpcm.cpp',
+    'external/avocado_cdrom/src/tables.cpp',
+    'external/avocado_cdrom/src/avocado_disc.cpp'
+  ),
+  include_directories: avocado_cdrom_inc,
+  dependencies: [fmt_dep],
+  cpp_args: ['-w']
+)
 
 # Sources
 src_files = files(
@@ -89,6 +115,7 @@ executable(
   include_directories: inc,
   cpp_pch: pch,
   install: false,
-  dependencies: [sdl3_dep, libcue_dep],
+  dependencies: [sdl3_dep, libcue_dep, fmt_dep],
+  link_with: avocado_cdrom_lib,
   link_args: link_args
 )
