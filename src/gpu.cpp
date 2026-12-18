@@ -292,10 +292,10 @@ void GPU::send_gp0_command(const u32 opcode)
     // Texture window settings
     if (command == 0xE2)
     {
-        texture_window_mask_x = command & 0b11111;
-        texture_window_mask_y = (command >> 5) & 0b11111;
-        texture_window_offset_x = (command >> 10) & 0b11111;
-        texture_window_offset_y = (command >> 15) & 0b11111;
+        texture_window_mask_x = opcode & 0b11111;
+        texture_window_mask_y = (opcode >> 5) & 0b11111;
+        texture_window_offset_x = (opcode >> 10) & 0b11111;
+        texture_window_offset_y = (opcode >> 15) & 0b11111;
         return;
     }
 
@@ -329,8 +329,8 @@ void GPU::send_gp0_command(const u32 opcode)
     // Mask bit setting
     if (command == 0xE6)
     {
-        set_mask_while_drawing = (command & 0b1) != 0;
-        check_mask_before_draw = ((command >> 1) & 0b1) != 0;
+        set_mask_while_drawing = (opcode & 0b1) != 0;
+        check_mask_before_draw = ((opcode >> 1) & 0b1) != 0;
         return;
     }
 
