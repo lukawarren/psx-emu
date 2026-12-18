@@ -85,12 +85,12 @@ private:
 
     static inline void unpack_vertex(const u32 vertex, i32& x, i32& y)
     {
-        const auto sign_extend_11_bits = [](u32 val)
+        const auto sign_extend_11_bits = [](u32 val) -> i32
         {
             u32 res = val & 0x7FF;
             if ((res & (1 << 10)) != 0)
                 res |= 0xFFFFF800;
-            return (u16)res;
+            return (i32)res;
         };
 
         x = sign_extend_11_bits(vertex & 0x7FF);
@@ -149,6 +149,18 @@ private:
         const u32 u,
         const u32 v
     );
+
+    static inline u32 mask_texture_window_coord(
+        const u32 coord,
+        const u8 mask,
+        const u8 offset
+    )
+    {
+        // TODO: texture flip x and y? See caller.
+        const u32 masked = coord & 0xFF;
+        const u32 mask_pixels = (u32)mask * 8;
+        return (masked & ~mask_pixels) | (((u32)offset & (u32)mask) * 8);
+    }
 
     // Laid out as 512 lines of 2048 bytes each
     // i.e 1024x512 16-bit pixels

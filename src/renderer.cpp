@@ -3,7 +3,6 @@
 
 Renderer::Renderer()
 {
-    dbg("TODO: texture_window_offset_*, texture_window_mask_*");
 }
 
 void Renderer::blit(const GPU& gpu, const u32 x, const u32 y, const u16 pixel)
@@ -123,8 +122,16 @@ void Renderer::push(const GPU& gpu, const Triangle& polygon)
                 {
                     // Max texture size is 256 so u8 will wrap for us
                     // TODO: texture flip x and y
-                    const u8 u = (u8)std::round(w0 * du0 + w1 * du1 + w2 * du2);
-                    const u8 v = (u8)std::round(w0 * dv0 + w1 * dv1 + w2 * dv2);
+                    const u8 u = (u8)mask_texture_window_coord(
+                        (u32)std::round(w0 * du0 + w1 * du1 + w2 * du2),
+                        gpu.texture_window_mask_x,
+                        gpu.texture_window_offset_x
+                    );
+                    const u8 v = (u8)mask_texture_window_coord(
+                        (u32)std::round(w0 * dv0 + w1 * dv1 + w2 * dv2),
+                        gpu.texture_window_mask_y,
+                        gpu.texture_window_offset_y
+                    );
 
                     // Sample texture
                     const u16 texel = sample_texel(
@@ -148,7 +155,11 @@ void Renderer::push(const GPU& gpu, const Triangle& polygon)
 
                         if (polygon.use_raw_texture)
                         {
-                            write_with_masking(pixel_ptr, texel_r, texel_g, texel_b, is_transparent, gpu);
+                            // Only blend semi-transparent polygons
+                            if (polygon.is_transparent && is_transparent)
+                                write_with_transparency_and_masking(pixel_ptr, texel_r, texel_g, texel_b, is_transparent, semi_transparency_mode, gpu);
+                            else
+                                write_with_masking(pixel_ptr, texel_r, texel_g, texel_b, is_transparent, gpu);
                         }
                         else
                         {
@@ -157,7 +168,8 @@ void Renderer::push(const GPU& gpu, const Triangle& polygon)
                             const u8 g = (u8)(((u32)(w0 * dg0 + w1 * dg1 + w2 * dg2) * texel_g) >> 7);
                             const u8 b = (u8)(((u32)(w0 * db0 + w1 * db1 + w2 * db2) * texel_b) >> 7);
 
-                            if (is_transparent)
+                            // Only blend semi-transparent polygons
+                            if (polygon.is_transparent && is_transparent)
                                 write_with_transparency_and_masking(
                                     pixel_ptr,
                                     r,
@@ -256,9 +268,17 @@ void Renderer::push(const GPU& gpu, const Rectangle& rectangle)
                 if (gpu.textured_rectangle_x_flip) offset_x = rectangle.width - 1 - x;
                 if (gpu.textured_rectangle_y_flip) offset_y = rectangle.height - 1 - y;
 
-                // Max texture window is 256x256
-                offset_x %= 256;
-                offset_y %= 256;
+                // Apply texture window to the raw texel coordinates
+                const u32 tex_u = mask_texture_window_coord(
+                    offset_x + u,
+                    gpu.texture_window_mask_x,
+                    gpu.texture_window_offset_x
+                );
+                const u32 tex_v = mask_texture_window_coord(
+                    offset_y + v,
+                    gpu.texture_window_mask_y,
+                    gpu.texture_window_offset_y
+                );
 
                 // Sample texture from VRAM
                 const u16 texel = sample_texel(
@@ -267,8 +287,8 @@ void Renderer::push(const GPU& gpu, const Rectangle& rectangle)
                     texture_base_page_y,
                     clut_x,
                     clut_y,
-                    offset_x + u,
-                    offset_y + v
+                    tex_u,
+                    tex_v
                 );
 
                 // Colour 0 is fully transparent
