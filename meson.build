@@ -102,6 +102,8 @@ src_files = files(
   'src/gpu.cpp',
   'src/gte.cpp',
   'src/drive.cpp',
+  'src/controller.cpp',
+  'src/spu.cpp',
   'src/cue.cpp',
   'src/io.cpp',
   'src/trace.cpp',

@@ -5,13 +5,9 @@
 #define ENABLE_SERIAL 1
 #define SIDELOAD_EXE 0
 
-CPU::CPU() : bus(*this, "/Users/luka/src/luka/psx-emu/SCPH1001.bin")
-// CPU::CPU() : bus(*this, "/home/luka/src/pcsx-redux/src/mips/openbios/openbios.bin")
+CPU::CPU() : bus(*this, "/home/luka/src/luka/psx-emu/SCPH1001.bin")
+//CPU::CPU() : bus(*this, "/home/luka/src/pcsx-redux/src/mips/openbios/openbios.bin")
 {
-    pc = 0xBFC00000;
-    next_pc = pc + 4;
-    registers[0] = 0;
-
     dbg("TODO: Using CFC2/MFC2 has a delay of 1 instruction until the GPR is loaded with its new value");
     dbg("TODO: If an instruction that reads a GTE register or a GTE command is executed before the current GTE command is finished, the CPU will hold until the instruction has finished.");
     dbg("TODO: cycles, including for R/W memory, MUL, DIV and GTE");

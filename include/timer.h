@@ -30,8 +30,8 @@ struct TimerCounterMode
         SystemClockOverEight
     };
 
-    u8 raw_synchronisation_mode;
-    u8 raw_clock_source;
+    u8 raw_synchronisation_mode = 0;
+    u8 raw_clock_source = 0;
 
     void write(const u16 value)
     {
@@ -52,6 +52,26 @@ struct TimerCounterMode
                 raw_synchronisation_mode == 0 || raw_synchronisation_mode == 3 ?
                 SynchronisationMode::StopCounterAtCurrentValue :
                 SynchronisationMode::FreeRun;
+        }
+
+        paused = false;
+        if (synchronisation_enable)
+        {
+            if constexpr (i == 0)
+            {
+                if (synchronisation_mode == SynchronisationMode::PauseUntilHBlankThenSwitchToFreeRun)
+                    paused = true;
+            }
+            if constexpr (i == 1)
+            {
+                if (synchronisation_mode == SynchronisationMode::PauseUntilVBlankThenSwitchToFreeRun)
+                    paused = true;
+            }
+            if constexpr (i == 2)
+            {
+                if (synchronisation_mode == SynchronisationMode::StopCounterAtCurrentValue)
+                    paused = true;
+            }
         }
 
         reset_counter_after_target = (value >> 3) & 0b1;
@@ -86,6 +106,9 @@ struct TimerCounterMode
 
         // Always set to 1 when writing
         interrupt_request_inverted = true;
+        reached_target_value = false;
+        reached_max_value = false;
+        irq_fired = false;
 
         // Remaining values are read-only
     }
@@ -113,15 +136,17 @@ struct TimerCounterMode
         return value;
     }
 
-    bool synchronisation_enable;
-    SynchronisationMode synchronisation_mode;
-    bool reset_counter_after_target; // as opposed to after 0xFFFF
-    bool irq_on_target_reached;
-    bool irq_on_max_value_reached;
-    bool fire_irq_repeatedly;
-    bool irq_toggle_mode; // as opposed to "pulse mode"
-    ClockSource clock_source;
-    bool interrupt_request_inverted; // 0 = yes, 1 = no
-    bool reached_target_value;
-    bool reached_max_value;
+    bool synchronisation_enable = false;
+    SynchronisationMode synchronisation_mode = SynchronisationMode::PauseCounterDuringHBlanks;
+    bool reset_counter_after_target = false; // as opposed to after 0xFFFF
+    bool irq_on_target_reached = false;
+    bool irq_on_max_value_reached = false;
+    bool fire_irq_repeatedly = false;
+    bool irq_toggle_mode = false; // as opposed to "pulse mode"
+    ClockSource clock_source = ClockSource::SystemClock;
+    bool interrupt_request_inverted = true; // 0 = yes, 1 = no
+    bool reached_target_value = false;
+    bool reached_max_value = false;
+    bool irq_fired = false;
+    bool paused = false;
 };

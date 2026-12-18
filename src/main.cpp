@@ -68,7 +68,7 @@ int main()
             cpu->bus.clock();
         }
 
-        cpu->bus.fire_interrupt(Interrupt::VBlank);
+        cpu->bus.on_vblank();
 
         // Update texture with VRAM
         SDL_UpdateTexture(

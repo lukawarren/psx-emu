@@ -16,7 +16,7 @@ namespace device {
 namespace cdrom {
 
 CDROM::CDROM() {
-    verbose = getenv("PSX_DEBUG_CDROM") ? 1 : 0;
+    verbose = 0;
     disc = std::make_unique<disc::Empty>();
 }
 

@@ -45,9 +45,9 @@ private:
         -          hi,lo    Multiply/divide results, may be changed by subroutines
     */
     u32 registers[32] = {};
-    u32 pc;
-    u32 hi;
-    u32 lo;
+    u32 pc = 0xBFC00000;
+    u32 hi = 0;
+    u32 lo = 0;
     CP0 cp0;
     GTE gte;
 
@@ -63,8 +63,8 @@ private:
     std::pair<u8, u32> delayed_load_next = {};
 
     // Branches are delayed by one - i.e. we run the next instruction, *then* branch
-    u32 next_pc;
-    u32 previous_pc;
+    u32 next_pc = pc + 4;
+    u32 previous_pc = 0;
     bool due_branch_delay = false;
 
     // Load delay

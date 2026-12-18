@@ -1,7 +1,9 @@
 #pragma once
+#include "controller.h"
 #include "gpu.h"
 #include "interrupts.h"
 #include "drive.h"
+#include "spu.h"
 #include "timer.h"
 
 class CPU;
@@ -34,6 +36,7 @@ class Bus
 public:
     Bus(CPU& cpu, const std::string& bios_path);
     void clock();
+    void on_vblank();
     void sideload_exe(const std::string& path);
 
     u8 read_u8(const u32 address);
@@ -50,24 +53,24 @@ public:
         i_stat |= 1 << (u32)interrupt;
     }
 
-    u32 i_stat; // Interrupt status register
-    u32 i_mask; // Interrupt mask register
+    u32 i_stat = 0; // Interrupt status register
+    u32 i_mask = 0; // Interrupt mask register
 
-    u16 timer_0;
-    u16 timer_1;
-    u16 timer_2;
+    u16 timer_0 = 0;
+    u16 timer_1 = 0;
+    u16 timer_2 = 0;
     TimerCounterMode<0> timer_counter_mode_0;
     TimerCounterMode<1> timer_counter_mode_1;
     TimerCounterMode<2> timer_counter_mode_2;
-    u16 timer_0_target;
-    u16 timer_1_target;
-    u16 timer_2_target;
+    u16 timer_0_target = 0;
+    u16 timer_1_target = 0;
+    u16 timer_2_target = 0;
 
     u32 dma_control = 0x07654321; // Initial value on reset
-    u32 dma_interrupt;
-    u32 dma_base_address_channel[7];
-    u32 dma_block_control_channel[7];
-    u32 dma_channel_control_channel[7];
+    u32 dma_interrupt = 0;
+    u32 dma_base_address_channel[7] = {};
+    u32 dma_block_control_channel[7] = {};
+    u32 dma_channel_control_channel[7] = {};
 
     enum class DMAChannel
     {
@@ -82,18 +85,32 @@ public:
 
     GPU gpu;
     Drive drive;
+    Controller controller;
+    SPU spu;
 
 private:
+    u8 io_read_u8(const u32 address);
     u16 io_read_u16(const u32 address);
     u32 io_read_u32(const u32 address);
+    void io_write_u8(const u32 address, const u8 value);
     void io_write_u16(const u32 address, const u16 value);
     void io_write_u32(const u32 address, const u32 value);
+
+    u8 spu_io_read8(const u32 address);
+    u16 spu_io_read16(const u32 address);
+    u32 spu_io_read32(const u32 address);
+    void spu_io_write8(const u32 address, const u8 value);
+    void spu_io_write16(const u32 address, const u16 value);
+    void spu_io_write32(const u32 address, const u32 value);
+    u8 spu_io_read_fifo();
+    void spu_io_write_fifo(const u8 value);
+
     u8* get_bank_address(const u32 address);
     u32 get_physical_address(const u32 address) const;
 
-    u8 bios[4096 * 1024]; // 4 KB
-    u8 ram[2 * 1024 * 1024]; // 2 MB
-    u8 scratchpad[1024]; // 1 KB
+    u8 bios[4096 * 1024] = {}; // 4 KB
+    u8 ram[2 * 1024 * 1024] = {}; // 2 MB
+    u8 scratchpad[1024] = {}; // 1 KB
     CPU& cpu;
 
     inline u8 get_dma_priority(const u8 channel) const
@@ -117,17 +134,17 @@ private:
             LinkedList = 2
         };
 
-        bool transfer_direction_is_to_device; // 0 = device to RAM, 1 = RAM to device
-        bool madr_increment_per_step; // 0 = +4, 1 = -4
-        bool burst_mode_enables_chopping;
-        TransferMode transfer_mode;
-        u8 chopping_dma_window_size;
-        u8 chopping_cpu_window_size;
-        bool start_transfer;
-        bool force_start_without_dreq;
-        bool mode_modifier;
+        bool transfer_direction_is_to_device = false; // 0 = device to RAM, 1 = RAM to device
+        bool madr_increment_per_step = false; // 0 = +4, 1 = -4
+        bool burst_mode_enables_chopping = false;
+        TransferMode transfer_mode = TransferMode::Burst;
+        u8 chopping_dma_window_size = 0;
+        u8 chopping_cpu_window_size = 0;
+        bool start_transfer = false;
+        bool force_start_without_dreq = false;
+        bool mode_modifier = false;
 
-        DMAChannelControl() {}
+        DMAChannelControl() = default;
 
         DMAChannelControl(const u32 control, const u8 channel)
         {
@@ -167,7 +184,7 @@ private:
             return (control & (1 << 24)) != 0;
         }
 
-        static inline bool with_transfer_finished(const u32 control)
+        static inline u32 with_transfer_finished(const u32 control)
         {
             // Clear "start transfer" and "force transfer start" bits
             return control & ~((1U << 24) | (1U << 28));
