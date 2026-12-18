@@ -28,7 +28,6 @@ else
     '-Wundef',
     '-Wdouble-promotion',
     '-Wformat=2',
-    '-Wno-implicit-int-conversion', # Clang is overzealous
     '-O3',
     '-ffast-math',
     '-funroll-loops',
@@ -46,6 +45,7 @@ else
   # Clang-specific optimisations
   if cc.get_id() == 'clang'
     cpp_args += [
+      '-Wno-implicit-int-conversion', # Clang is overzealous
       '-fvectorize',
       '-fslp-vectorize'
     ]
@@ -72,7 +72,8 @@ avocado_cdrom_inc = include_directories(
   'external/avocado_cdrom/include/sound',
   'external/avocado_cdrom/include/utils'
 )
-inc = include_directories('include', 'external/dbg-macro', 'external/avocado_cdrom/include')
+inc = include_directories('include', 'external/dbg-macro')
+avocado_cdrom_public_inc = include_directories('external/avocado_cdrom/include', is_system: true)
 pch = 'include/common.h'
 
 # Temporary Avocado CD-ROM implementation (warnings disabled)
@@ -114,7 +115,7 @@ src_files = files(
 executable(
   'psx-emu',
   src_files,
-  include_directories: inc,
+  include_directories: [inc, avocado_cdrom_public_inc],
   cpp_pch: pch,
   install: false,
   dependencies: [sdl3_dep, libcue_dep, fmt_dep],

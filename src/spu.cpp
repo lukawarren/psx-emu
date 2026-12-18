@@ -78,7 +78,7 @@ void SPU::write8(const u32 address, const u8 value)
         control = (u16)(regs[0x1AA] | (regs[0x1AB] << 8));
         status = (u16)((status & ~0x3F) | (control & 0x3F));
         if (!(control & 0x40))
-            status &= ~0x40;
+            status &= 0xFFBF;
         return;
     }
     if (rel == 0x1AC || rel == 0x1AD)
